@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AccessiCourse - Course Recommendations</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AccessiCourse</h1>
+            <p>Find courses that work for <em>your</em> brain. Select your preferences below.</p>
+        </header>
+
+        <form method="POST" action="/">
+            <fieldset>
+                <legend>Teaching Style</legend>
+                <label><input type="checkbox" name="teaching_style" value="lecture-heavy" {% if prefs.teaching_style and 'lecture-heavy' in prefs.teaching_style %}checked{% endif %}> Lecture-heavy</label>
+                <label><input type="checkbox" name="teaching_style" value="discussion-based" {% if prefs.teaching_style and 'discussion-based' in prefs.teaching_style %}checked{% endif %}> Discussion-based</label>
+                <label><input type="checkbox" name="teaching_style" value="hands-on" {% if prefs.teaching_style and 'hands-on' in prefs.teaching_style %}checked{% endif %}> Hands-on</label>
+                <label><input type="checkbox" name="teaching_style" value="async" {% if prefs.teaching_style and 'async' in prefs.teaching_style %}checked{% endif %}> Asynchronous</label>
+                <label><input type="checkbox" name="teaching_style" value="synchronous" {% if prefs.teaching_style and 'synchronous' in prefs.teaching_style %}checked{% endif %}> Synchronous</label>
+                <label><input type="checkbox" name="teaching_style" value="hybrid" {% if prefs.teaching_style and 'hybrid' in prefs.teaching_style %}checked{% endif %}> Hybrid</label>
+            </fieldset>
+
+            <fieldset>
+                <legend>Workload Structure</legend>
+                <label><input type="checkbox" name="workload" value="light" {% if prefs.workload and 'light' in prefs.workload %}checked{% endif %}> Light / Self-paced</label>
+                <label><input type="checkbox" name="workload" value="moderate" {% if prefs.workload and 'moderate' in prefs.workload %}checked{% endif %}> Moderate</label>
+                <label><input type="checkbox" name="workload" value="heavy" {% if prefs.workload and 'heavy' in prefs.workload %}checked{% endif %}> Heavy / Structured</label>
+                <label><input type="checkbox" name="workload" value="frequent-breaks" {% if prefs.workload and 'frequent-breaks' in prefs.workload %}checked{% endif %}> Frequent Breaks</label>
+                <label><input type="checkbox" name="workload" value="project-based" {% if prefs.workload and 'project-based' in prefs.workload %}checked{% endif %}> Project-based</label>
+            </fieldset>
+
+            <fieldset>
+                <legend>Accessibility Features</legend>
+                <label><input type="checkbox" name="accessibility" value="captioning" {% if prefs.accessibility and 'captioning' in prefs.accessibility %}checked{% endif %}> Captioning</label>
+                <label><input type="checkbox" name="accessibility" value="sensory-friendly" {% if prefs.accessibility and 'sensory-friendly' in prefs.accessibility %}checked{% endif %}> Sensory-friendly spaces</label>
+                <label><input type="checkbox" name="accessibility" value="extended-time" {% if prefs.accessibility and 'extended-time' in prefs.accessibility %}checked{% endif %}> Extended time on exams</label>
+                <label><input type="checkbox" name="accessibility" value="flexible-deadlines" {% if prefs.accessibility and 'flexible-deadlines' in prefs.accessibility %}checked{% endif %}> Flexible deadlines</label>
+                <label><input type="checkbox" name="accessibility" value="quiet-room" {% if prefs.accessibility and 'quiet-room' in prefs.accessibility %}checked{% endif %}> Quiet exam room</label>
+                <label><input type="checkbox" name="accessibility" value="note-taking" {% if prefs.accessibility and 'note-taking' in prefs.accessibility %}checked{% endif %}> Note-taking support</label>
+            </fieldset>
+
+            <fieldset>
+                <legend>Anything else?</legend>
+                <textarea name="custom_prefs" placeholder="e.g., I need a quiet environment, prefer morning classes..." rows="3">{{ prefs.custom_prefs or '' }}</textarea>
+            </fieldset>
+
+            <button type="submit" class="btn-recommend">Recommend Courses</button>
+        </form>
+
+        {% if results is not none %}
+        <section class="results">
+            <h2>Your Recommendations</h2>
+            {% if results %}
+            <ol class="course-list">
+                {% for course in results %}
+                <li class="course-card">
+                    <div class="card-header">
+                        <h3>{{ course.title }}</h3>
+                        <span class="score">Match: {{ course.score }}</span>
+                    </div>
+                    <p class="professor">Professor: {{ course.professor }}</p>
+                    <p class="description">{{ course.description }}</p>
+                    <div class="details">
+                        <span class="tag">{{ course.teaching_style }}</span>
+                        <span class="tag">{{ course.workload }}</span>
+                        <span class="tag">{{ course.accessibility }}</span>
+                    </div>
+                    <p class="explanation">{{ course.explanation }}</p>
+                    <div class="feedback">
+                        <button class="thumbs-up" data-course-id="{{ course.id }}" data-liked="true">👍</button>
+                        <button class="thumbs-down" data-course-id="{{ course.id }}" data-liked="false">👎</button>
+                    </div>
+                </li>
+                {% endfor %}
+            </ol>
+            {% else %}
+            <p>No courses matched your preferences. Try broadening your selections.</p>
+            {% endif %}
+        </section>
+        {% endif %}
+    </div>
+
+    <script>
+        // Handle thumbs up/down feedback
+        document.querySelectorAll('.thumbs-up, .thumbs-down').forEach(btn => {
+            btn.addEventListener('click', async function() {
+                const courseId = this.dataset.courseId;
+                const liked = this.dataset.liked === 'true';
+                const response = await fetch('/feedback', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ course_id: parseInt(courseId), liked: liked })
+                });
+                if (response.ok) {
+                    // Visual feedback
+                    this.classList.add('selected');
+                    // Optionally disable both buttons for this card
+                    const card = this.closest('.course-card');
+                    card.querySelectorAll('.thumbs-up, .thumbs-down').forEach(b => b.disabled = true);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+<!-- fix later -->
